@@ -1178,12 +1178,12 @@ Emacs 27.0 introduced an early-init file. It allows customization before package
   ;; Aggressive performance options
   (setq remote-file-name-inhibit-locks t)
   (setq remote-file-name-inhibit-auto-save-visited t)
-  ;; (setq remote-file-name-inhibit-cache nil) ;; Keep default, usually fine.
+  (setq remote-file-name-inhibit-cache (* 60 60)) ;; Keep default, usually fine.
   (setq tramp-auto-save-directory (expand-file-name "tramp-autosave" user-emacs-directory))
   (setq tramp-use-scp-direct-remote-copying t)
   (setq tramp-copy-size-limit (* 1024 1024 1024))
   (setq tramp-verbose 1) ; Reduce logging overhead significantly
-  (setq tramp-chunksize 2000)
+  ;; (setq tramp-chunksize 2000)
   (setq tramp-use-ssh-controlmaster-options nil) ; Use ssh multiplexing
   )
 
