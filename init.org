@@ -558,6 +558,7 @@ Emacs 27.0 introduced an early-init file. It allows customization before package
 
 (require 'vc-git)
 (which-key-mode)
+(progn (setenv "PATH" (concat "/Library/TeX/texbin:" (getenv "PATH"))) (add-to-list 'exec-path "/Library/TeX/texbin"))
 ;; (setq initial-buffer-choice t) ;;*scratch*
 
 (keymap-global-set "H-r" 'revert-buffer)
@@ -591,10 +592,6 @@ Emacs 27.0 introduced an early-init file. It allows customization before package
 (setq font-lock-maximum-decoration 4)
 
 
-(defun connect-focusvq-home ()
-  (interactive)
-  (dired "/rpc:dev:/home/sfigueroa/"))
-
 (setq sql-connection-alist
       '(
         (mysql-fds (sql-product 'mysql)
@@ -619,8 +616,6 @@ Emacs 27.0 introduced an early-init file. It allows customization before package
                       (sql-database "fvq_account_manager"))
         )
       )
-
-(keymap-global-set "H-c h" 'connect-focusvq-home)
 
 
 ;;; recolor ansi
@@ -1162,11 +1157,6 @@ Emacs 27.0 introduced an early-init file. It allows customization before package
     '(setenv "SHELL" "/bin/bash")    
     (add-to-list 'tramp-remote-path 'tramp-own-remote-path)
     )
-
-
-
-
-
 
   (setq vc-handled-backends '(Git)) ; Disable all VC checks globally (fastest)
   ;; OR, just for remote files:

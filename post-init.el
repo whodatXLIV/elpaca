@@ -3,6 +3,7 @@
 
 (require 'vc-git)
 (which-key-mode)
+(progn (setenv "PATH" (concat "/Library/TeX/texbin:" (getenv "PATH"))) (add-to-list 'exec-path "/Library/TeX/texbin"))
 ;; (setq initial-buffer-choice t) ;;*scratch*
 
 (keymap-global-set "H-r" 'revert-buffer)
@@ -36,10 +37,6 @@
 (setq font-lock-maximum-decoration 4)
 
 
-(defun connect-focusvq-home ()
-  (interactive)
-  (dired "/rpc:dev:/home/sfigueroa/"))
-
 (setq sql-connection-alist
       '(
         (mysql-fds (sql-product 'mysql)
@@ -64,8 +61,6 @@
                       (sql-database "fvq_account_manager"))
         )
       )
-
-(keymap-global-set "H-c h" 'connect-focusvq-home)
 
 
 ;;; recolor ansi
