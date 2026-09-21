@@ -1920,7 +1920,7 @@ Assumes you have manually activated your correct environment inside the terminal
   :ensure auctex
   :mode
   (("\\.tex$" . LaTeX-mode ))
-  :config
+  :config  
   (setq TeX-auto-save t)
   (setq TeX-view-program-selection '((output-pdf "PDF Tools"))
         TeX-view-program-list '(("PDF Tools" TeX-pdf-tools-sync-view))
@@ -2377,6 +2377,33 @@ Assumes you have manually activated your correct environment inside the terminal
   (require 'smime)
   (require 'mml-sec)
 
+  (with-eval-after-load 'mu4e
+    ;; Force mu4e to use the decorative icon element from your custom mark alists
+    (setq mu4e-use-fancy-chars t)
+    
+    ;; Prevent icons from altering the column layout alignments
+    (setq mu4e-headers-precise-alignment t)
+
+    ;; Configure your custom icons cleanly
+    (setq mu4e-headers-draft-mark     '("D" . "✍ "))
+    (setq mu4e-headers-flagged-mark   '("F" . "⭐ "))
+    (setq mu4e-headers-unread-mark    '("u" . "✉ "))
+    (setq mu4e-headers-attach-mark    '("a" . "📎 "))
+    (setq mu4e-headers-signed-mark    '("s" . "🔒 "))
+    (setq mu4e-headers-encrypted-mark '("x" . "🔑 "))
+    (setq mu4e-headers-passed-mark    '("P" . "↩ "))
+    )
+
+  (add-hook 'mu4e-headers-mode-hook
+            (defun my/mu4e-change-headers ()
+              (interactive)
+              (setq mu4e-headers-fields
+                    `((:human-date . 25)
+                      (:flags . 12)  ;; Increased from 6 to give icons proper spacing padding
+                      (:from . 22)
+                      (:thread-subject . ,(- (window-body-width) 76)) ;; Adjusted math slightly
+                      (:size . 7)))))
+
 
   (setq mail-user-agent 'mu4e-user-agent)
   ;; Tell mu4e not to use the broken EPG backend
@@ -2464,21 +2491,21 @@ Assumes you have manually activated your correct environment inside the terminal
 
   (add-hook 'mu4e-headers-mode-hook
             (defun my/mu4e-change-headers ()
-                  (interactive)
-                  (setq mu4e-headers-fields
-                        `((:human-date . 25) ;; alternatively, use :date
-                              (:flags . 6)
-                              (:from . 22)
-                              (:thread-subject . ,(- (window-body-width) 70)) ;; alternatively, use :subject
-                              (:size . 7)))))
+              (interactive)
+              (setq mu4e-headers-fields
+                    `((:human-date . 25) ;; alternatively, use :date
+                      (:flags . 6)
+                      (:from . 22)
+                      (:thread-subject . ,(- (window-body-width) 70)) ;; alternatively, use :subject
+                      (:size . 7)))))
 
   ;; spell check
-  (add-hook 'mu4e-compose-mode-hook
-            (defun my-do-compose-stuff ()
-              "My settings for message composition."
-              (visual-line-mode)
-              (use-hard-newlines -1)
-              (flyspell-mode)))
+  ;; (add-hook 'mu4e-compose-mode-hook
+  ;;           (defun my-do-compose-stuff ()
+  ;;             "My settings for message composition."
+  ;;             (visual-line-mode)
+  ;;             (use-hard-newlines -1)
+  ;;             (flyspell-mode)))
 
   (setq mu4e-view-prefer-html t)
   (setq mu4e-view-auto-decrypt t)
@@ -2503,7 +2530,7 @@ Assumes you have manually activated your correct environment inside the terminal
   ;; Make HTML emails much easier to read inside Emacs
   (with-eval-after-load 'shr
     (setq shr-use-colors nil        ; Don't let HTML dictate text/background colors
-          shr-use-fonts t         ; Stick to your default Emacs font (monospace)
+          shr-use-fonts nil         ; Stick to your default Emacs font (monospace) 
           shr-width 160              ; Restrict the width to 80 characters for readability
           shr-max-image-proportion 0.7 ; Don't let images take over the whole screen
           shr-image-animate nil))   ; Disable distracting animated GIFs in emails
@@ -2589,7 +2616,6 @@ This prevents S/MIME decryption prompts from appearing again."
   (setq mu4e-context-policy 'pick-first) ;; start with the first (default) context;
   (setq mu4e-compose-context-policy 'ask) ;; ask for context if no context matches;
   (require 'consult-mu)
-  (require 'org-msg)
   )
 #+end_src
 
@@ -2621,15 +2647,267 @@ This prevents S/MIME decryption prompts from appearing again."
 
 (use-package org-msg
   :after mu4e
+  :demand t
+  :bind (:map org-msg-edit-mode-map
+              ("H-e i i" . seth/org-msg-insert-image)
+              ("H-e i p" . seth/org-msg-attach-clipboard-image)
+              ("H-e i f" . seth/org-msg-format-image)
+              ("<drag-n-drop>" . seth/org-msg-handle-drag-drop)
+              ("H-e f b" . seth/org-msg-bold)
+              ("H-e f i" . seth/org-msg-italic)
+              ("H-e f u" . seth/org-msg-underline)
+              ("H-e f f" . seth/org-msg-format-region)
+              ("H-e i i" . seth/org-msg-insert-link)
+              )
   :config
-  (add-hook 'org-mode-hook
-            (lambda ()
-              (setq-local yas/trigger-key [tab])
-              (add-to-list 'org-tab-first-hook 'yas/org-very-safe-expand)))
+  (setq mail-user-agent 'mu4e-user-agent)
 
-  (defun yas/org-very-safe-expand ()
-    (let ((yas/fallback-behavior 'return-nil))
-      (yas/expand)))
+  (defun seth/email-compose-setup ()
+    "Configure email composition buffers."
+    (visual-line-mode 1)
+    (use-hard-newlines -1)
+    (flyspell-mode 1)
+    (corfu-mode 1)
+    (org-display-inline-images) ; Show existing images upon opening buffer
+    (org-turn-on-inline-images)) ; Automatically preview newly dropped paths
+
+
+  (add-hook 'mu4e-compose-mode-hook #'seth/email-compose-setup)
+  (add-hook 'org-msg-edit-mode-hook #'seth/email-compose-setup)
+
+
+  (defun seth/org-msg-insert-image ()
+    "Insert a local image into an org-msg composition buffer with an live visual update."
+    (interactive)
+    (let* ((default-directory (expand-file-name "~/Desktop/"))
+           (file (read-file-name "Insert image: " default-directory nil t nil
+                                 (lambda (f) (or (file-directory-p f) (image-type-from-file-name f)))))
+           (width (read-string "Image width (px): " "600"))
+           (alt (read-string "Alt text: ")))
+      (insert (format "#+ATTR_HTML: :width %spx :alt \"%s\"\n[[file:%s]]\n" width alt (expand-file-name file)))
+      (org-display-inline-images))) ; Forces buffer to update layout graphics right away
+
+
+  ;; (defun seth/org-msg-insert-image ()
+  ;;   "Insert a local image into an org-msg composition buffer."
+  ;;   (interactive)
+  ;;   (let* ((default-directory (expand-file-name "~/Desktop/"))
+  ;;          (file (read-file-name
+  ;;                 "Insert image: "
+  ;;                 default-directory
+  ;;                 nil
+  ;;                 t
+  ;;                 nil
+  ;;                 (lambda (f)
+  ;;                   (or (file-directory-p f)
+  ;;                       (image-type-from-file-name f)))))
+  ;;          (width (read-string "Image width (px): " "600"))
+  ;;          (alt (read-string "Alt text: ")))
+  ;;     (insert
+  ;;      (format "#+ATTR_HTML: :width %spx :alt \"%s\"\n[[file:%s]]"
+  ;;              width
+  ;;              alt
+  ;;              (expand-file-name file)))
+  ;;     (org-display-inline-images)))
+
+  (defun seth/org-msg-attach-clipboard-image ()
+    "Save an image from the system clipboard to your local Mail directory and link it."
+    (interactive)
+    (let* ((ctx-name (or (and (mu4e-context-current) (mu4e-context-name (mu4e-context-current))) "default"))
+           (dest-dir (expand-file-name (format "~/Mail/Downloads/%s/attachments/" ctx-name)))
+           (filename (format-time-string "img_%Y%m%d_%H%M%S.png"))
+           (full-path (concat dest-dir filename)))
+      
+      (unless (file-exists-p dest-dir)
+        (make-directory dest-dir t))
+      
+      ;; Use standard macOS pbpaste / swift-clipboard wrapper or Linux xclip/wl-paste
+      (if (zerop (shell-command (format "pbpaste > %s" (shell-quote-argument full-path)))) ; macOS example
+          (progn
+            (insert (format "#+ATTR_HTML: :width 500px\n[[file:%s]]\n" full-path))
+            (org-display-inline-images)
+            (message "Image pasted and saved to local attachment folder."))
+        (user-error "No valid image found in the clipboard"))))
+
+  (defun seth/org-msg-handle-drag-drop (event)
+    "Handle dropping an image file onto the org-msg composition buffer.
+Saves a copy into the context folder and formats it inline."
+    (interactive "e")
+    (let* ((window (posn-window (event-start event)))
+           (arg (car (cdr (cdr (event-start event)))))
+           (file-path (and (stringp arg) arg)))
+      ;; If the drop target isn't a string file path, try to extract it from a list structure
+      (unless file-path
+        (when (listp arg)
+          (setq file-path (car arg))))
+      
+      (if (and file-path (image-type-from-file-name file-path))
+          (progn
+            (select-window window)
+            (goto-char (posn-point (event-start event)))
+            (let* ((ctx-name (or (and (mu4e-context-current) (mu4e-context-name (mu4e-context-current))) "default"))
+                   (dest-dir (expand-file-name (format "~/Mail/Downloads/%s/attachments/" ctx-name)))
+                   (filename (file-name-nondirectory file-path))
+                   (unique-name (format-time-string "%Y%m%d_%H%M%S_"))
+                   (full-dest (concat dest-dir unique-name filename)))
+              
+              ;; Create attachment directory if it doesn't exist yet
+              (unless (file-exists-p dest-dir)
+                (make-directory dest-dir t))
+              
+              ;; Copy the file into your local structure safely
+              (copy-file file-path full-dest t)
+              
+              ;; Insert org-msg formatting and render the preview
+              (insert (format "#+ATTR_HTML: :width 500px\n[[file:%s]]\n" full-dest))
+              (org-display-inline-images)))
+        ;; Fallback to standard Emacs behavior if it's not a valid image file
+        (let ((dnd-protocol-alist nil))
+          (dnd-handle-one-url window 'copy (and (stringp arg) arg))))))
+
+
+  (defun seth/org-msg-format-image ()
+    "Interactively format the layout, alignment, and spacing of the image at point."
+    (interactive)
+    (save-excursion
+      (let ((element (org-element-context)))
+        (if (eq (org-element-type element) 'link)
+            (let* ((align (completing-read "Alignment: " '("Left (Wrap Text)" "Right (Wrap Text)" "Center (Block)" "Clear/Inline")))
+                   (margin (read-string "Margin spacing (e.g., 10px, 1em): " "15px"))
+                   (border (completing-read "Border style: " '("None" "Thin Gray" "Rounded Corners" "Shadow Box")))
+                   ;; Determine CSS strings based on choices
+                   (layout-style
+                    (cond
+                     ((string= align "Left (Wrap Text)")
+                      (format "float: left; margin-right: %s; margin-bottom: %s; display: inline;" margin margin))
+                     ((string= align "Right (Wrap Text)")
+                      (format "float: right; margin-left: %s; margin-bottom: %s; display: inline;" margin margin))
+                     ((string= align "Center (Block)")
+                      (format "display: block; margin-left: auto; margin-right: auto; float: none;"))
+                     (t "float: none; display: inline;")))
+                   (border-style
+                    (cond
+                     ((string= border "Thin Gray") "border: 1px solid #ccc;")
+                     ((string= border "Rounded Corners") "border-radius: 8px;")
+                     ((string= border "Shadow Box") "box-shadow: 0 4px 8px rgba(0,0,0,0.1);")
+                     (t "")))
+                   (final-css (string-trim (concat layout-style " " border-style))))
+              
+              ;; Navigate to the structural lines above the link
+              (goto-char (org-element-property :begin element))
+              (beginning-of-line)
+              (if (looking-at "#\\+ATTR_HTML:.*\n")
+                  ;; Modify existing attribute line while preserving existing width/alt tags
+                  (let* ((current-line (match-string 0))
+                         ;; Pull out width or alt if the user specified them earlier
+                         (width-match (if (string-match ":width \\([^ ]+\\)" current-line) (match-string 1 current-line) nil))
+                         (alt-match (if (string-match ":alt \"\\([^\"]+\\)\"" current-line) (match-string 1 current-line) nil))
+                         (new-line "#+ATTR_HTML:"))
+                    (when width-match (setq new-line (concat new-line " :width " width-match)))
+                    (when alt-match (setq new-line (concat new-line " :alt \"" alt-match "\"")))
+                    (setq new-line (concat new-line " :style \"" final-css "\"\n"))
+                    (replace-match new-line))
+                ;; If no attribute line exists yet, inject a fresh one
+                (insert (format "#+ATTR_HTML: :style \"%s\"\n" final-css)))
+              (message "Image layout formatting updated."))
+          (user-error "Point must be positioned on an image link")))))
+
+  (defun seth/org-msg-insert-link (url description)
+    "Interactively insert a clean structural link into your email."
+    (interactive "sURL: \nsDescription: ")
+    (insert (format "[[%s][%s]]" url description)))
+
+
+  (defun seth/org-msg-bold ()
+    "Apply bold markup to the active region."
+    (interactive)
+    (when (use-region-p)
+      (org-emphasize ?*)))
+
+  (defun seth/org-msg-italic ()
+    "Apply italic markup to the active region."
+    (interactive)
+    (when (use-region-p)
+      (org-emphasize ?/)))
+
+  (defun seth/org-msg-underline ()
+    "Apply HTML underline markup to the active region."
+    (interactive)
+    (if (use-region-p)
+        (let ((text (buffer-substring (region-beginning)
+                                      (region-end))))
+          (delete-region (region-beginning) (region-end))
+          (insert
+           (format "@@html:<span style=\"text-decoration:underline;\">%s</span>@@"
+                   text)))
+      (user-error "Select text to underline")))
+
+  (defun seth/org-msg-format-region (start end)
+    "Apply HTML styling to the selected region, merging with or replacing existing spans."
+    (interactive "r")
+    (let* ((context (org-element-context))
+           ;; Check if we are already sitting on an inline HTML snippet
+           (is-html-snippet (eq (org-element-type context) 'export-snippet))
+           (existing-style "")
+           (clean-text (buffer-substring start end)))
+
+      ;; Extract inner text and old styles if we are inside a span
+      (when (and is-html-snippet (string= (org-element-property :export-format context) "html"))
+        (let ((snippet-value (org-element-property :value context)))
+          (when (string-match "<span style=\"\\([^\"]*\\)\">\\(.*\\)</span>" snippet-value)
+            (setq existing-style (match-string 1 snippet-value))
+            (setq clean-text (match-string 2 snippet-value))
+            ;; Expand the region boundary to capture the entire old tag for replacement
+            (setq start (org-element-property :begin context)
+                  end (org-element-property :end context)))))
+
+      ;; Prompt for attributes (showing defaults if they exist)
+      (let* ((color (read-string "Text color (name or hex): "))
+             (size (read-string "Font size (e.g., 12pt, 1.2em): "))
+             (font (read-string "Font family (e.g., sans-serif, Arial): "))
+             (weight (read-string "Font weight (e.g., bold): "))
+             (style-prop (read-string "Font style (e.g., italic): "))
+             (decoration (read-string "Text decoration (e.g., underline): "))
+             (background (read-string "Background color: "))
+             
+             ;; Parse existing style into an association list to allow overrides
+             (style-alist (org-msg-parse-style-string existing-style))
+             (props (list (cons "color" color)
+                          (cons "font-size" size)
+                          (cons "font-family" font)
+                          (cons "font-weight" weight)
+                          (cons "font-style" style-prop)
+                          (cons "text-decoration" decoration)
+                          (cons "background-color" background))))
+        
+        ;; Merge incoming changes into the alist if the user typed something
+        (dolist (p props)
+          (unless (string-empty-p (cdr p))
+            (setf (alist-get (car p) style-alist nil nil #'string=) (cdr p))))
+        
+        ;; Construct the final CSS string
+        (let ((final-style ""))
+          (dolist (cell style-alist)
+            (setq final-style (concat final-style (format "%s:%s;" (car cell) (cdr cell)))))
+          
+          ;; Replace old text/tag with the clean updated snippet
+          (delete-region start end)
+          (goto-char start)
+          (insert
+           (if (string-empty-p final-style)
+               clean-text
+             (format "@@html:<span style=\"%s\">%s</span>@@" final-style clean-text)))))))
+
+  (defun org-msg-parse-style-string (style-str)
+    "Helper to split a CSS style string into a lisp alist."
+    (let (alist)
+      (dolist (item (split-string style-str ";" t))
+        (when (string-match "\\([^:]+\\):\\(.*\\)" item)
+          (push (cons (string-trim (match-string 1 item))
+                      (string-trim (match-string 2 item)))
+                alist)))
+      alist))
+
 
   (setq org-msg-options "html-postamble:nil H:5 num:nil ^:{} toc:nil author:nil email:nil \\n:t"
         org-msg-startup "hidestars indent inlineimages"
