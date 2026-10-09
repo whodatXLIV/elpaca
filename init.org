@@ -2093,26 +2093,90 @@ Assumes you have manually activated your correct environment inside the terminal
 
 (use-package undo-tree
   :delight
-  :hook (emacs-startup . global-undo-tree-mode)
+  :demand t
   :custom
-  (undo-tree-history-directory-alist `(("." . "~/.emacs.d/.saves")))
-  (backup-directory-alist `(("." . "~/.emacs.d/.saves")))
-  (backup-by-copying t)
-  (delete-old-versions nil)
-  (kept-new-versions 20)
-  (kept-old-versions 60)
-  (version-control t)       ; use versioned backups
+  ;; Store all persistent undo histories in a local directory.
+  (undo-tree-history-directory-alist
+   `(("." . ,(expand-file-name "undo-tree/" user-emacs-directory))))
+
   (undo-tree-enable-undo-in-region t)
+  (undo-tree-auto-save-history t)
 
   :config
+  ;; Keep backup settings separate from undo-tree.
+  (defconst seth/backup-directory
+    (expand-file-name "saves/" user-emacs-directory))
 
-  (with-eval-after-load 'undo-tree
-    (add-to-list 'undo-tree-incompatible-major-modes 'magit-status-mode)
-    (add-to-list 'undo-tree-incompatible-major-modes 'magit-log-mode)
-    (add-to-list 'undo-tree-incompatible-major-modes 'git-commit-mode))
+  (unless (file-directory-p seth/backup-directory)
+    (make-directory seth/backup-directory t))
 
-  (global-undo-tree-mode)
-  )
+  (setq backup-directory-alist
+        `(("." . ,seth/backup-directory))
+        backup-by-copying t
+        delete-old-versions nil
+        kept-new-versions 20
+        kept-old-versions 60
+        version-control t)
+
+  ;; Ensure the history directory exists.
+  (let ((dir (expand-file-name "undo-tree/" user-emacs-directory)))
+    (unless (file-directory-p dir)
+      (make-directory dir t)))
+
+  ;; Prevent undo memory bloat during massive RPC buffer transfers
+  (setq undo-limit 400000            ; 400 KB base allocation limit
+        undo-strong-limit 3000000    ; 3 MB strict upper bound limit
+        undo-outer-limit 12000000)   ; 12 MB absolute discard gate
+
+  ;; 1. Incompatible Major Modes (Fallback Layer)
+  (dolist (mode
+           '(magit-mode
+             magit-status-mode
+             magit-log-mode
+             magit-diff-mode
+             magit-revision-mode
+             magit-process-mode
+             magit-stash-mode
+             git-commit-mode
+             git-rebase-mode))
+    (add-to-list 'undo-tree-incompatible-major-modes mode))
+
+  ;; 2. Systemic Guard Predicate (Captures Commits, Rebases, and TRAMP/RPC environments)
+  (defun seth/undo-tree-suppress-buffer-p ()
+    "Determine if the current buffer should completely block undo-tree history I/O."
+    (let ((file (buffer-file-name)))
+      (or (null file)
+          (not (file-name-absolute-p file))
+          ;; Block all remote TRAMP/RPC history generation natively
+          (and (fboundp 'tramp-tramp-file-p) (tramp-tramp-file-p file))
+          ;; String guards for temporary Git operations
+          (string-match-p "COMMIT_EDITMSG" file)
+          (string-match-p "git-rebase-todo" file)
+          (string-match-p "git-commit" file))))
+
+  ;; 3. Advice Interceptors (Protects against filesystem corruption/latency)
+  (defun seth/undo-tree-io-gatekeeper-advice (orig-fun &rest args)
+    "Around-advice to drop undo-tree history actions when buffers match strict guard criteria."
+    (unless (seth/undo-tree-suppress-buffer-p)
+      (apply orig-fun args)))
+
+  (advice-add 'undo-tree-save-history-from-hook :around #'seth/undo-tree-io-gatekeeper-advice)
+  (advice-add 'undo-tree-load-history-from-hook :around #'seth/undo-tree-io-gatekeeper-advice)
+
+  ;; 4. Fast-killing Minor Mode Initialization
+  (defun seth/disable-undo-tree-runtime ()
+    "Forcibly step out of undo tracking for volatile or remote streams."
+    (when (seth/undo-tree-suppress-buffer-p)
+      (setq-local undo-tree-inhibit-look-around t)
+      (undo-tree-mode -1)))
+
+  (add-hook 'find-file-hook #'seth/disable-undo-tree-runtime)
+
+  ;; 5. Activation (Fires after systemic guards are anchored)
+  (global-undo-tree-mode 1))
+
+
+
 #+end_src
 
 *** Mode Line
@@ -2377,34 +2441,6 @@ Assumes you have manually activated your correct environment inside the terminal
   (require 'smime)
   (require 'mml-sec)
 
-  (with-eval-after-load 'mu4e
-    ;; Force mu4e to use the decorative icon element from your custom mark alists
-    (setq mu4e-use-fancy-chars t)
-    
-    ;; Prevent icons from altering the column layout alignments
-    (setq mu4e-headers-precise-alignment t)
-
-    ;; Configure your custom icons cleanly
-    (setq mu4e-headers-draft-mark     '("D" . "✍ "))
-    (setq mu4e-headers-flagged-mark   '("F" . "⭐ "))
-    (setq mu4e-headers-unread-mark    '("u" . "✉ "))
-    (setq mu4e-headers-attach-mark    '("a" . "📎 "))
-    (setq mu4e-headers-signed-mark    '("s" . "🔒 "))
-    (setq mu4e-headers-encrypted-mark '("x" . "🔑 "))
-    (setq mu4e-headers-passed-mark    '("P" . "↩ "))
-    )
-
-  (add-hook 'mu4e-headers-mode-hook
-            (defun my/mu4e-change-headers ()
-              (interactive)
-              (setq mu4e-headers-fields
-                    `((:human-date . 25)
-                      (:flags . 12)  ;; Increased from 6 to give icons proper spacing padding
-                      (:from . 22)
-                      (:thread-subject . ,(- (window-body-width) 76)) ;; Adjusted math slightly
-                      (:size . 7)))))
-
-
   (setq mail-user-agent 'mu4e-user-agent)
   ;; Tell mu4e not to use the broken EPG backend
   (setq mu4e-crypt-use-epg nil)
@@ -2652,12 +2688,12 @@ This prevents S/MIME decryption prompts from appearing again."
               ("H-e i i" . seth/org-msg-insert-image)
               ("H-e i p" . seth/org-msg-attach-clipboard-image)
               ("H-e i f" . seth/org-msg-format-image)
+              ("H-e i l" . seth/org-msg-insert-link)
               ("<drag-n-drop>" . seth/org-msg-handle-drag-drop)
               ("H-e f b" . seth/org-msg-bold)
               ("H-e f i" . seth/org-msg-italic)
               ("H-e f u" . seth/org-msg-underline)
               ("H-e f f" . seth/org-msg-format-region)
-              ("H-e i i" . seth/org-msg-insert-link)
               )
   :config
   (setq mail-user-agent 'mu4e-user-agent)
@@ -2669,7 +2705,7 @@ This prevents S/MIME decryption prompts from appearing again."
     (flyspell-mode 1)
     (corfu-mode 1)
     (org-display-inline-images) ; Show existing images upon opening buffer
-    (org-turn-on-inline-images)) ; Automatically preview newly dropped paths
+    ) ; Automatically preview newly dropped paths
 
 
   (add-hook 'mu4e-compose-mode-hook #'seth/email-compose-setup)

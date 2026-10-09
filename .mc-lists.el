@@ -37,6 +37,7 @@
         transpose-words
         ultra-scroll
         vterm-end-of-line
+        wdired--self-insert
         ))
 
 (setq mc/cmds-to-run-once
@@ -54,6 +55,8 @@
         delete-window
         embark-dwim
         ivy-switch-buffer
+        org-edit-special
+        org-export-dispatch
         seth-tab-config-tab2-select-filter-button
         swiper
         tabbar-move-group-backward
