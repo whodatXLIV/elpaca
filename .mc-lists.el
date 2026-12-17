@@ -61,5 +61,6 @@
         swiper
         tabbar-move-group-backward
         tabbar-press-home
+        tmm-menubar
         ultra-scroll
         ))

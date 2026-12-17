@@ -536,8 +536,8 @@ i.e. windows tiled side-by-side."
       (with-selected-window window (split-window-sensibly window)))))
 
 (setq
- split-height-threshold 10
- split-width-threshold 240
+ split-height-threshold 90
+ split-width-threshold 180
  split-window-preferred-function 'split-window-really-sensibly)
 
 
@@ -583,7 +583,8 @@ Emacs 27.0 introduced an early-init file. It allows customization before package
 
 
 
-(global-display-line-numbers-mode t)
+(dolist (hook '(prog-mode-hook text-mode-hook conf-mode-hook))
+  (add-hook hook 'display-line-numbers-mode))
 (show-paren-mode 1)
 
 (setq-default indent-tabs-mode nil)
@@ -608,7 +609,7 @@ Emacs 27.0 introduced an early-init file. It allows customization before package
                       (sql-password "WnJSuqmND9i0ePYw")
                       (sql-database "elcano"))
 
-      (mysql-deploy (sql-product 'mysql)
+        (mysql-deploy (sql-product 'mysql)
                       (sql-port 0)
                       (sql-server "db.internal.focusvq.com")
                       (sql-user "fds")
@@ -764,9 +765,10 @@ Emacs 27.0 introduced an early-init file. It allows customization before package
   (setq global-hl-line-modes '(not vterm-mode))
   (global-hl-line-mode 1)
   ;; (set-face-attribute 'hl-line nil :inherit nil :background "gray90")
-
+  ;; brew install --cask font-hack-nerd-font
   (add-to-list 'default-frame-alist
-               '(font . "Hack-12"))
+               '(font . "Hack Nerd Font-12"))
+  
   (tool-bar-mode -1)
   (menu-bar-mode -1)
   (color-theme-sanityinc-tomorrow-night)
@@ -852,7 +854,7 @@ Emacs 27.0 introduced an early-init file. It allows customization before package
   :delight t
   :hook (emacs-startup . vertico-mode)
   :bind (:map vertico-map
-          ("M-S" . my-vertico-cycle-sort))
+              ("M-S" . my-vertico-cycle-sort))
   :config
   (vertico-mode 1)
   (setq vertico-cycle nil)
@@ -1037,7 +1039,7 @@ Emacs 27.0 introduced an early-init file. It allows customization before package
   :config
   ;; Delay for live preview to avoid severe lag over TRAMP
   (setq ivy-dynamic-exhibit-delay-ms 10)
- 
+  
   )
 
 #+end_src 
@@ -1045,28 +1047,25 @@ Emacs 27.0 introduced an early-init file. It allows customization before package
 *** Marginalia
 #+begin_src emacs-lisp :lexical t :tangle yes
 ;; Enable rich annotations using the Marginalia package
-(use-package marginalia
-  :ensure t
-  :delight t
-  :defer t
-  :hook ((vertico-mode ivy-mode))
-  :bind* (
-         ("M-A" . marginalia-cycle)
-         )
-  :after vertico
-  :config
-  (setq marginalia-remote-file-regexps nil)
-  (add-to-list 'marginalia-command-categories '(counsel-find-file . file))
-  
-  )
+;; (use-package marginalia
+;;   :ensure t
+;;   :delight t
+;;   :defer t
+;;   :hook ((vertico-mode ivy-mode))
+;;   :bind* (
+;;          ("M-A" . marginalia-cycle)
+;;          )
+;;   :after vertico
+;;   :config
+;;   (setq marginalia-remote-file-regexps nil)
+;;   (add-to-list 'marginalia-command-categories '(counsel-find-file . file))
+
+;;   )
 
 (use-package nerd-icons-completion
-  :defer t
-  :after marginalia
-  :hook (marginalia-mode)
   :config
-  ;; (nerd-icons-completion-mode)
-  (add-hook 'marginalia-mode-hook #'nerd-icons-completion-marginalia-setup)
+  (nerd-icons-completion-mode)
+  ;; (add-hook 'marginalia-mode-hook #'nerd-icons-completion-marginalia-setup)
   )
 
 
@@ -1102,7 +1101,7 @@ Emacs 27.0 introduced an early-init file. It allows customization before package
   (add-to-list 'completion-at-point-functions #'cape-dabbrev)
   (add-to-list 'completion-at-point-functions #'cape-file))
 
- 
+
 
 
 (use-package yasnippet-capf
@@ -1178,7 +1177,7 @@ Emacs 27.0 introduced an early-init file. It allows customization before package
   ;; Aggressive performance options
   (setq remote-file-name-inhibit-locks t)
   (setq remote-file-name-inhibit-auto-save-visited t)
-  (setq remote-file-name-inhibit-cache (* 60 60)) ;; Keep default, usually fine.
+  (setq remote-file-name-inhibit-cache 5) ;; Keep default, usually fine.
   (setq tramp-auto-save-directory (expand-file-name "tramp-autosave" user-emacs-directory))
   (setq tramp-use-scp-direct-remote-copying t)
   (setq tramp-copy-size-limit (* 1024 1024 1024))
@@ -1926,35 +1925,35 @@ Assumes you have manually activated your correct environment inside the terminal
         TeX-view-program-list '(("PDF Tools" TeX-pdf-tools-sync-view))
         TeX-source-correlate-start-server t)
   (add-hook 'TeX-after-compilation-finished-functions #'TeX-revert-document-buffer)
-)
+  )
 (use-package pdf-tools
   :ensure t
   :magic ("%PDF" . pdf-view-mode)
   :config
-    (pdf-tools-install :no-query)
+  (pdf-tools-install :no-query)
 
-    ;; (add-hook 'pdf-view-mode-hook #'pdf-view-roll-minor-mode)
-    ;; (add-hook 'pdf-view-mode-hook 'pdf-links-minor-mode)
-)
+  ;; (add-hook 'pdf-view-mode-hook #'pdf-view-roll-minor-mode)
+  ;; (add-hook 'pdf-view-mode-hook 'pdf-links-minor-mode)
+  )
 #+end_src
 
 *** YAML
 #+begin_src emacs-lisp :lexical t
-  (use-package yaml-mode
-    :defer t
-    :config
-    (add-to-list 'auto-mode-alist '("\\.yml\\'" . yaml-mode))
-    (add-hook 'yaml-mode-hook
-      '(lambda ()
-        (define-key yaml-mode-map "\C-m" 'newline-and-indent)))
-    )
+(use-package yaml-mode
+  :defer t
+  :config
+  (add-to-list 'auto-mode-alist '("\\.yml\\'" . yaml-mode))
+  (add-hook 'yaml-mode-hook
+            '(lambda ()
+               (define-key yaml-mode-map "\C-m" 'newline-and-indent)))
+  )
 #+end_src
 
 *** JSON
 #+begin_src emacs-lisp :lexical t
-  (use-package json-mode
-    :defer t
-    )
+(use-package json-mode
+  :defer t
+  )
 #+end_src
 
 *** CSV
@@ -1973,7 +1972,7 @@ Assumes you have manually activated your correct environment inside the terminal
   :delight
   :config
   (require 'smartparens-config)
-    
+  
   ;; FIX: Prevent over-the-wire escape configurations from filtering brackets
   (setq sp-escape-wrapped-region nil)
   (setq sp-base-key-bindings 'standard)
@@ -2012,14 +2011,14 @@ Assumes you have manually activated your correct environment inside the terminal
 (use-package multiple-cursors
   :defer t
   :bind* (
-         ("H-<return> e" . mc/edit-lines)
-         ("H-<return> m" . mc/mark-more-like-this-extended)
-         ("H-<return> a" . mc/mark-all-like-this)
-         ("H-<return> n" . mc/insert-numbers)
-         ("H-<return> l" . mc/insert-letters)
-         :map mc/keymap
-         ("C-;" . mc-hide-unmatched-lines-mode)
-         )
+          ("H-<return> e" . mc/edit-lines)
+          ("H-<return> m" . mc/mark-more-like-this-extended)
+          ("H-<return> a" . mc/mark-all-like-this)
+          ("H-<return> n" . mc/insert-numbers)
+          ("H-<return> l" . mc/insert-letters)
+          :map mc/keymap
+          ("C-;" . mc-hide-unmatched-lines-mode)
+          )
   )
 
 (use-package ace-mc
@@ -2081,11 +2080,11 @@ Assumes you have manually activated your correct environment inside the terminal
   (ultra-scroll-mode 1))
 
 (use-package zoom
-  :delight
+  :defer t
   :custom
   (zoom-size '(0.618 . 0.618))
-  :defer t
   )
+
 #+end_src
 
 *** Undo/Redo
@@ -2232,13 +2231,13 @@ Assumes you have manually activated your correct environment inside the terminal
   :config
 
   (with-eval-after-load 'embark
-  ;; Force Embark to respect the remote connection context
-  (add-hook 'embark-pre-action-hook
-            (lambda ()
-              (when (tramp-tramp-file-p default-directory)
-                (setq-local file-name-handler-alist
-                            (cons (cons tramp-file-name-regexp 'tramp-file-name-handler)
-                                  file-name-handler-alist))))))
+    ;; Force Embark to respect the remote connection context
+    (add-hook 'embark-pre-action-hook
+              (lambda ()
+                (when (tramp-tramp-file-p default-directory)
+                  (setq-local file-name-handler-alist
+                              (cons (cons tramp-file-name-regexp 'tramp-file-name-handler)
+                                    file-name-handler-alist))))))
 
 
   ;; Hide the mode line of the Embark live/completions buffers
@@ -2257,10 +2256,10 @@ Assumes you have manually activated your correct environment inside the terminal
   :hook ((prog-mode . yas-minor-mode)
          (text-mode . yas-minor-mode))
   :bind (:map yas-keymap
-         ("M-n" . yas-next-field)
-         ("M-p" . yas-prev-field)
-         ("<tab>" . yas-next-field-or-maybe-expand)
-         )
+              ("M-n" . yas-next-field)
+              ("M-p" . yas-prev-field)
+              ("<tab>" . yas-next-field-or-maybe-expand)
+              )
   :config
   (yas-global-mode t)
   )
@@ -2383,7 +2382,9 @@ Assumes you have manually activated your correct environment inside the terminal
 (eval-after-load 'smime
   '(progn
      ;; --- S/MIME Configuration ---
-     (setq smime-keys '(("seth.figueroa@focusae.com" "~/Mail/Certificates/seth.figueroa@focusae.com.pem")))
+     
+     (setq smime-keys '(("seth.figueroa@focusae.com" "~/Mail/Certificates/seth.figueroa@focusae.com.pem")
+                        ))
      (setq mml-smime-use 'openssl)
      (setq smime-CA-file (expand-file-name "~/Mail/Certificates/SSL.com_chain.pem"))
 
@@ -2425,6 +2426,65 @@ Assumes you have manually activated your correct environment inside the terminal
 
      (advice-add 'mml-smime-openssl-encrypt-query :around #'my/mml-smime-openssl-encrypt-query-advice)))
 
+(add-to-list 'elpaca-ignored-dependencies 'mu4e)
+
+(defvar seth/mu4e-saved-window-config nil
+  "Window configuration saved before opening mu4e.")
+
+(defvar seth/mu4e-zoom-was-enabled nil
+  "Whether `zoom-mode' was active before opening mu4e.")
+
+(defun seth/mu4e-open ()
+  "Save current windows, pause zoom-mode, and open side dashboard + headers."
+  (interactive)
+  (require 'mu4e)
+  (require 'mu4e-dashboard)
+  (unless (or (bound-and-true-p mu4e-dashboard-mode)
+              (derived-mode-p 'mu4e-headers-mode 'mu4e-view-mode))
+    (setq seth/mu4e-saved-window-config (current-window-configuration))
+    (setq seth/mu4e-zoom-was-enabled (bound-and-true-p zoom-mode)))
+  (when (bound-and-true-p zoom-mode)
+    (zoom-mode -1))
+  (dolist (win (window-list))
+    (unless (eq win (selected-window))
+      (delete-window win)))
+  (switch-to-buffer (get-buffer-create "*mu4e-loading*"))
+  (mu4e t)
+  (let ((buf (find-file-noselect mu4e-dashboard-file)))
+    (with-current-buffer buf
+      (unless mu4e-dashboard-mode
+        (mu4e-dashboard-mode 1)))
+    (let ((win (display-buffer buf)))
+      (when (window-live-p win)
+        (set-window-dedicated-p win t))))
+  (mu4e-headers-search "NOT flag:trashed AND NOT maildir:/.*[Tt]rash.*/"))
+
+(defun seth/mu4e-quit-all ()
+  "Close side dashboard, restore previous window layout, and re-enable zoom-mode."
+  (interactive)
+  (when-let* ((dash-buf (get-file-buffer mu4e-dashboard-file))
+              (dash-win (get-buffer-window dash-buf)))
+    (delete-window dash-win))
+  (when-let* ((load-buf (get-buffer "*mu4e-loading*")))
+    (kill-buffer load-buf))
+  (if (window-configuration-p seth/mu4e-saved-window-config)
+      (progn
+        (set-window-configuration seth/mu4e-saved-window-config)
+        (setq seth/mu4e-saved-window-config nil))
+    (bury-buffer))
+  (when seth/mu4e-zoom-was-enabled
+    (zoom-mode 1)
+    (setq seth/mu4e-zoom-was-enabled nil)))
+
+(defun seth/mu4e-headers-quit-to-dashboard ()
+  "Return focus to the side-dashboard window instead of opening mu4e-main."
+  (interactive)
+  (let ((dash-win (get-buffer-window (get-file-buffer mu4e-dashboard-file))))
+    (if (window-live-p dash-win)
+        (select-window dash-win)
+      (seth/mu4e-open))))
+
+
 
 (use-package mu4e
   ;; :elpaca (:host github :repo "djcb/mu4e")
@@ -2434,12 +2494,32 @@ Assumes you have manually activated your correct environment inside the terminal
   :load-path "/opt/homebrew/share/emacs/site-lisp/mu/mu4e/"
   :commands mu4e
   :bind* (
-          ("H-m" . 'mu4e)
-          )
+          ("H-m" . seth/mu4e-open)
+          )  
+  :custom
+  (mu4e-headers-visible-lines 12)
+  (mu4e-headers-visible-columns 85)
   :config
   (require 'smtpmail)
   (require 'smime)
   (require 'mml-sec)
+  
+
+  (defun seth/mu4e-set-adaptive-split (&rest _)
+    "Use vertical split on wide monitors and horizontal split on laptop screens."
+    (setq mu4e-split-view
+          (if (>= (frame-width) 180)
+              'horizontal
+            'horizontal)))
+
+  (add-hook 'window-size-change-functions #'seth/mu4e-set-adaptive-split)
+  (defun seth/mu4e-local-split-setup ()
+    "Let mu4e control its own split direction cleanly."
+    (setq-local split-window-preferred-function #'split-window-sensibly))
+
+  (add-hook 'mu4e-headers-mode-hook #'seth/mu4e-local-split-setup)
+  (add-hook 'mu4e-view-mode-hook #'seth/mu4e-local-split-setup)
+
 
   (setq mail-user-agent 'mu4e-user-agent)
   ;; Tell mu4e not to use the broken EPG backend
@@ -2519,21 +2599,22 @@ Assumes you have manually activated your correct environment inside the terminal
         mu4e-headers-auto-update t
         mu4e-view-show-images t
         mu4e-bookmarks
-        '((:name "Unread messages" :query "flag:unread AND NOT flag:trashed AND NOT maildir:/.*[Tt]rash.*/" :key ?u)
+        '((:name "All messages" :query "NOT flag:trashed AND NOT maildir:/.*[Tt]rash.*/" :key ?a)
+          (:name "Unread messages" :query "flag:unread AND NOT flag:trashed AND NOT maildir:/.*[Tt]rash.*/" :key ?u)
           (:name "Today's messages" :query "date:today..now AND NOT flag:trashed AND NOT maildir:/.*[Tt]rash.*/" :key ?t)
           (:name "Last 7 days" :query "date:7d..now AND NOT flag:trashed AND NOT maildir:/.*[Tt]rash.*/" :key ?w)
-          (:name "Messages with images" :query "mime:image/* AND NOT flag:trashed AND NOT maildir:/.*[Tt]rash.*/" :key ?p))
+          (:name "Trash" :query "maildir:/.*[Tt]rash.*/" :key ?T))
         )
 
-  (add-hook 'mu4e-headers-mode-hook
-            (defun my/mu4e-change-headers ()
-              (interactive)
-              (setq mu4e-headers-fields
-                    `((:human-date . 25) ;; alternatively, use :date
-                      (:flags . 6)
-                      (:from . 22)
-                      (:thread-subject . ,(- (window-body-width) 70)) ;; alternatively, use :subject
-                      (:size . 7)))))
+  ;; (add-hook 'mu4e-headers-mode-hook
+  ;;           (defun my/mu4e-change-headers ()
+  ;;             (interactive)
+  ;;             (setq mu4e-headers-fields
+  ;;                   `((:human-date . 25) ;; alternatively, use :date
+  ;;                     (:flags . 6)
+  ;;                     (:from . 22)
+  ;;                     (:thread-subject . ,(- (window-body-width) 70)) ;; alternatively, use :subject
+  ;;                     (:size . 7)))))
 
   ;; spell check
   ;; (add-hook 'mu4e-compose-mode-hook
@@ -2599,6 +2680,22 @@ This prevents S/MIME decryption prompts from appearing again."
 
   (advice-add 'mu4e-action-view-in-browser :around #'my/mu4e-action-view-in-browser-advice)
 
+  (defun my/smime-auto-decipher-key-advice (old-fn prompt &rest args)
+    "Auto-accept the default key for smime's 'Decipher using key' prompt."
+    (if (and (stringp prompt) (string-prefix-p "Decipher using key" prompt))
+        (let ((def (nth 4 args)))
+          (if (stringp def)
+              def
+            (apply old-fn prompt args)))
+      (apply old-fn prompt args)))
+  (advice-add 'completing-read :around #'my/smime-auto-decipher-key-advice)
+
+  (defun my/auto-decrypt-smime-for-quote-advice (old-fn prompt &rest args)
+    "Auto-answer 'y' to gnus's decrypt-for-quoting prompt."
+    (if (string= prompt "Decrypt (S/MIME) part? ")
+        t
+      (apply old-fn prompt args)))
+  (advice-add 'y-or-n-p :around #'my/auto-decrypt-smime-for-quote-advice)
   (auth-source-forget-all-cached)
 
   ;; don't keep message compose buffers around after sending:
@@ -2627,7 +2724,11 @@ This prevents S/MIME decryption prompts from appearing again."
   (setq mu4e-contexts
         `(,(make-mu4e-context
             :name "gmail"
-            :match-func (lambda (msg) (when msg (string-match-p "^/gmail" (mu4e-message-field msg :maildir))))
+            :match-func (lambda (msg)
+                          (when msg
+                            (let ((case-fold-search t))
+                              (string-match-p "\\(?:^\\|/\\)gmail\\(?:/\\|$\\)"
+                                              (mu4e-message-field msg :maildir)))))
             :vars '((user-mail-address . "sethamin.7@gmail.com")
                     (user-full-name . "Seth Figueroa")
                     (mu4e-attachment-dir . "~/Mail/Downloads/Gmail")
@@ -2639,7 +2740,11 @@ This prevents S/MIME decryption prompts from appearing again."
 
           ,(make-mu4e-context
             :name "focus"
-            :match-func (lambda (msg) (when msg (string-match-p "^/focus" (mu4e-message-field msg :maildir))))
+            :match-func (lambda (msg)
+                          (when msg
+                            (let ((case-fold-search t))
+                              (string-match-p "\\(?:^\\|/\\)focus\\(?:/\\|$\\)"
+                                              (mu4e-message-field msg :maildir)))))
             :vars '((user-mail-address . "seth.figueroa@focusae.com")
                     (user-full-name . "Seth Figueroa")
                     (mu4e-attachment-dir . "~/Mail/Downloads/Focus")
@@ -2657,9 +2762,147 @@ This prevents S/MIME decryption prompts from appearing again."
 
 #+begin_src emacs-lisp :lexical t
 
-(use-package mu4e-column-faces
+;; (use-package mu4e-column-faces
+;;   :after mu4e
+;;   :config (mu4e-column-faces-mode))
+(use-package nano-mu4e
+  :ensure (:host github :repo "rougier/nano-mu4e")
   :after mu4e
-  :config (mu4e-column-faces-mode))
+  :custom
+  (nano-mu4e-style 'regular) ;; Options: 'simple, 'regular, 'compact, 'boxed
+
+  :custom-face
+  ;; Selected row highlight overlay (replaces harsh mu4e highlight with your theme's subtle hl-line/region)
+  (mu4e-header-highlight-face ((t (:inherit hl-line :underline nil :weight unspecified))))
+  ;; Unread messages (inherits your theme's soft purple keyword face instead of bright yellow/green)
+  (mu4e-unread-face           ((t (:inherit font-lock-keyword-face :weight bold))))
+  ;; Read, replied, and forwarded messages (clean neutral/muted theme tones)
+  (mu4e-header-face           ((t (:inherit default))))
+  (mu4e-replied-face          ((t (:inherit shadow))))
+  (mu4e-forwarded-face        ((t (:inherit shadow))))
+  ;; Section titles & header keys
+  (mu4e-title-face            ((t (:foreground "#97c8f7" :weight normal))))
+  (mu4e-header-key-face       ((t (:inherit font-lock-keyword-face :weight bold))))
+  (mu4e-header-value-face     ((t (:inherit default))))
+  
+  
+  :hook (mu4e-headers-mode . nano-mu4e-mode)
+  :config
+  (defun seth/mu4e-view-next (&optional backwards)
+    "Move to the next (or previous) actual message docid in nano-mu4e and view it."
+    (interactive)
+    (let ((headers-win (get-buffer-window (mu4e-get-headers-buffer))))
+      (when (window-live-p headers-win)
+        (with-selected-window headers-win
+          (let ((step (if backwards -1 1))
+                (found nil))
+            (while (and (not found)
+                        (zerop (forward-line step)))
+              (when (mu4e-headers-docid-at-point)
+                (setq found t)))
+            (when found
+              (mu4e-headers-view-message)))))))
+
+  (defun seth/mu4e-view-prev ()
+    "Move to the previous actual message docid in nano-mu4e and view it."
+    (interactive)
+    (seth/mu4e-view-next t))
+
+  (with-eval-after-load 'mu4e-view
+    (define-key mu4e-view-mode-map (kbd "n") #'seth/mu4e-view-next)
+    (define-key mu4e-view-mode-map (kbd "p") #'seth/mu4e-view-prev))
+
+
+  (defun seth/nano-mu4e-fix-invisibility (&rest _)
+    "Keep `t' in `buffer-invisibility-spec' so mu4e 1.14 docid markers stay hidden."
+    (when (derived-mode-p 'mu4e-headers-mode)
+      (add-to-invisibility-spec t)))
+
+  (dolist (fn '(nano-mu4e--update nano-mu4e-update nano-mu4e-headers-update
+                                  mu4e~headers-append-handler mu4e~headers-found-handler))
+    (when (fboundp fn)
+      (advice-add fn :after #'seth/nano-mu4e-fix-invisibility)))
+
+  (add-hook 'mu4e-headers-found-hook #'seth/nano-mu4e-fix-invisibility 95))
+
+(use-package mu4e-dashboard
+  :ensure (:host github :repo "rougier/mu4e-dashboard")
+  :after mu4e
+  :custom
+  (mu4e-dashboard-file "~/.emacs.d/side-dashboard.org")
+  :hook
+  (mu4e-index-updated . mu4e-dashboard-update)
+  :init
+  (add-to-list 'display-buffer-alist
+               '("side-dashboard\\.org"
+                 (display-buffer-in-side-window)
+                 (side . left)
+                 (slot . 0)
+                 (window-width . 50)
+                 (preserve-size . (t . nil))
+                 (window-parameters . ((no-delete-other-windows . t)
+                                       (window-size-fixed . width)))))
+
+  :config
+  ;; 1. Redirect link clicks to the main headers window before mu4e-dashboard runs
+  (define-advice mu4e-dashboard-follow-mu-link (:around (orig-fn &rest args) open-in-headers-window)
+    "Select the main headers window before following a dashboard link."
+    (let ((target-win (or (get-buffer-window (mu4e-get-headers-buffer))
+                          (window-main-window))))
+      (when (window-live-p target-win)
+        (select-window target-win)))
+    (apply orig-fn args))
+
+
+  (defun seth/mu4e-build-dashboard-map ()
+    "Build dashboard keymap dynamically from `mu4e-bookmarks' and `mu4e-maildir-shortcuts'."
+    (let ((map (make-sparse-keymap)))
+      ;; Auto-bind b + :key for every entry in `mu4e-bookmarks'
+      (dolist (bm mu4e-bookmarks)
+        (when-let* ((key (plist-get bm :key))
+                    (query (plist-get bm :query)))
+          (define-key map (kbd (format "b %c" key))
+                      (lambda () (interactive) (mu4e-headers-search query)))))
+      ;; Auto-bind j + shortcut key for every entry in `mu4e-maildir-shortcuts'
+      (dolist (sc mu4e-maildir-shortcuts)
+        (let ((dir (car sc))
+              (key (cdr sc)))
+          (define-key map (kbd (format "j %c" key))
+                      (lambda () (interactive) (mu4e-headers-search (format "maildir:%s" dir))))))
+      ;; Fallback general maildir jump & core actions
+      (define-key map (kbd "j j") #'mu4e~headers-jump-to-maildir)
+      (define-key map (kbd "C") #'mu4e-compose-new)
+      (define-key map (kbd "s") #'mu4e-headers-search)
+      (define-key map (kbd ";") #'mu4e-context-switch)
+      (define-key map (kbd "U") #'mu4e-update-mail-and-index)
+      (define-key map (kbd "q") #'seth/mu4e-quit-all)
+      map))
+
+  (defun seth/mu4e-dashboard-style ()
+  "Style side-dashboard.org cleanly and attach dynamic keybindings."
+  (when (bound-and-true-p mu4e-dashboard-mode)
+    (let ((map (copy-keymap (or (current-local-map) (make-sparse-keymap)))))
+      (set-keymap-parent map (seth/mu4e-build-dashboard-map))
+      (use-local-map map))
+    (face-remap-add-relative 'default :inherit 'fringe)
+    (face-remap-add-relative 'org-level-1 :inherit 'font-lock-keyword-face :weight 'bold :height 1.05)
+    (face-remap-add-relative 'org-level-2 :inherit 'font-lock-constant-face :weight 'bold)
+    (face-remap-add-relative 'org-link :inherit 'default :underline nil)
+    (face-remap-add-relative 'link :inherit 'default :underline nil)
+    (setq-local org-link-use-indirect-buffer-for-internals nil)
+    (display-line-numbers-mode -1)
+    (setq-local cursor-type nil)
+    (when-let* ((win (get-buffer-window (current-buffer))))
+      (set-window-dedicated-p win t))))
+
+
+  (add-hook 'mu4e-dashboard-mode-hook #'seth/mu4e-dashboard-style)
+
+  (with-eval-after-load 'mu4e-headers
+    (define-key mu4e-headers-mode-map (kbd "q") #'seth/mu4e-headers-quit-to-dashboard))
+  )
+
+
 
 (use-package mu4e-alert
   :after mu4e
@@ -2971,7 +3214,7 @@ Saves a copy into the context folder and formats it inline."
 #+begin_src emacs-lisp :lexical t :tangle yes
 
 (use-package consult-mu
-  :elpaca (consult-mu :type git :host github :repo "armindarvish/consult-mu" :branch "develop" :files (:defaults "extras/*.el"))
+  :ensure (consult-mu :type git :host github :repo "armindarvish/consult-mu" :branch "develop" :files (:defaults "extras/*.el"))
   :custom
   ;;maximum number of results shown in minibuffer
   (consult-mu-maxnum 200)
@@ -3266,7 +3509,7 @@ Saves a copy into the context folder and formats it inline."
                                    (string-to-number c-num-str)
                                  (let ((pos (cl-position c-num-str '("A" "B" "C" "D" "E" "F" "G" "H" "I" "J" "K" "L" "M"
                                                                      "N" "O" "P" "Q" "R" "S" "T" "U" "V" "W" "X" "Y" "Z")
-                                                          :test 'string=)))
+                                                         :test 'string=)))
                                    (if pos (1+ pos) 0)))))
                     (setq max-num (max max-num c-num)))))))
           (forward-line 1)))
@@ -3582,55 +3825,55 @@ Reduces tracked damage and automatically removes the dead '~' marker if they rev
       (org-d20-initiative)))
 
   (defun org-d20--initiative-add-records (name init-mod ac hd num)
-  "Internal function to build and properly inject mid-combat rows safely."
-  (let ((monster (org-d20--get-next-monster-number name))
-        (num-val (if (stringp num) (cdr (org-d20--roll num)) num))
-        (init (number-to-string (org-d20--d20-plus (if (stringp init-mod) (string-to-number init-mod) init-mod))))
-        (rows '()))
-    (dotimes (i num-val)
-      (push (list "" 
-                  (concat name " " (org-d20--monster-number (+ monster i))) 
-                  (org-d20--num-to-term (if (numberp init-mod) init-mod (string-to-number init-mod))) 
-                  init 
-                  (number-to-string (if (stringp ac) (string-to-number ac) ac))
-                  (number-to-string (cdr (org-d20--roll hd)))
-                  "0"
-                  ""
-                  "")
-            rows))
-    (setq rows (nreverse rows))
-    (save-excursion
-      (goto-char (org-table-end))
-      (dolist (row rows)
-        (insert "|" (mapconcat #'identity row "|") "|\n"))
-      (org-table-align)
-      (goto-char (org-table-begin))
-      (forward-line 2)
-      (org-table-goto-column 4)
-      (org-table-sort-lines nil ?N)
-      (org-table-align)
-      
-      ;; Update active turn highlight if it exists
+    "Internal function to build and properly inject mid-combat rows safely."
+    (let ((monster (org-d20--get-next-monster-number name))
+          (num-val (if (stringp num) (cdr (org-d20--roll num)) num))
+          (init (number-to-string (org-d20--d20-plus (if (stringp init-mod) (string-to-number init-mod) init-mod))))
+          (rows '()))
+      (dotimes (i num-val)
+        (push (list "" 
+                    (concat name " " (org-d20--monster-number (+ monster i))) 
+                    (org-d20--num-to-term (if (numberp init-mod) init-mod (string-to-number init-mod))) 
+                    init 
+                    (number-to-string (if (stringp ac) (string-to-number ac) ac))
+                    (number-to-string (cdr (org-d20--roll hd)))
+                    "0"
+                    ""
+                    "")
+              rows))
+      (setq rows (nreverse rows))
       (save-excursion
+        (goto-char (org-table-end))
+        (dolist (row rows)
+          (insert "|" (mapconcat #'identity row "|") "|\n"))
+        (org-table-align)
         (goto-char (org-table-begin))
-        (when (search-forward ">>>>" (org-table-end) t)
-          (if (bound-and-true-p org-d20-active-turn-overlay)
-              (move-overlay org-d20-active-turn-overlay (line-beginning-position) (line-end-position))
-            (setq org-d20-active-turn-overlay (make-overlay (line-beginning-position) (line-end-position))))
-          (overlay-put org-d20-active-turn-overlay 'face 'org-d20-active-turn-face))))))
+        (forward-line 2)
+        (org-table-goto-column 4)
+        (org-table-sort-lines nil ?N)
+        (org-table-align)
+        
+        ;; Update active turn highlight if it exists
+        (save-excursion
+          (goto-char (org-table-begin))
+          (when (search-forward ">>>>" (org-table-end) t)
+            (if (bound-and-true-p org-d20-active-turn-overlay)
+                (move-overlay org-d20-active-turn-overlay (line-beginning-position) (line-end-position))
+              (setq org-d20-active-turn-overlay (make-overlay (line-beginning-position) (line-end-position))))
+            (overlay-put org-d20-active-turn-overlay 'face 'org-d20-active-turn-face))))))
 
-    :bind (:map org-mode-map
-                ("H-h d" . d20-hydra/body)
-                ("C-c c" . org-capture)
-                ("H-d i" . org-d20-initiative-add)
-                ("H-d n" . org-d20-initiative-dwim)
-                ("H-d p" . org-d20-initiative-back)
-                ("H-d d" . org-d20-damage)
-                ("H-d h" . org-d20-heal)
-                ("H-d s" . org-d20-status)
-                ("H-d r" . org-d20-roll)
-                ("H-d P" . org-d20-roll-at-point)
-                ("H-d a" . org-d20-d20)))
+  :bind (:map org-mode-map
+              ("H-h d" . d20-hydra/body)
+              ("C-c c" . org-capture)
+              ("H-d i" . org-d20-initiative-add)
+              ("H-d n" . org-d20-initiative-dwim)
+              ("H-d p" . org-d20-initiative-back)
+              ("H-d d" . org-d20-damage)
+              ("H-d h" . org-d20-heal)
+              ("H-d s" . org-d20-status)
+              ("H-d r" . org-d20-roll)
+              ("H-d P" . org-d20-roll-at-point)
+              ("H-d a" . org-d20-d20)))
 #+end_src
 
 *** Ghostel
@@ -3706,49 +3949,49 @@ Reduces tracked damage and automatically removes the dead '~' marker if they rev
   ;;             (when (bound-and-true-p corfu-mode)
   ;;               (corfu-mode -1))))
   (defun seth/ghostel-edit-line-popup ()
-  "Grab the active multi-line input block cleanly from tmux's pane memory buffer over TRAMP."
-  (interactive)
-  (if (not (derived-mode-p 'ghostel-mode))
-      (message "Not in a Ghostel buffer.")
-    (let* ((ghostel-buf (current-buffer))
-           (ghostel-dir default-directory)
-           
-           ;; 1. Use tmux capture-pane to pull the last 20 lines of the screen over TRAMP
-           (raw-tmux-capture (with-temp-buffer
-                               (process-file "tmux" nil t nil "capture-pane" "-p" "-S" "-20")
-                               (replace-regexp-in-string "[ \t\n]+\\'" "" (buffer-string))))
-           
-           ;; 2. Find the last true shell prompt line format (e.g. "... ] > ") 
-           ;; This avoids being tripped up by inline redirects like '> txt.out'
-           (prompt-pos (save-match-data 
-                         (let ((pos nil)
-                               (start 0))
-                           ;; Scan forward to find the absolute LAST match of the prompt format
-                           (while (string-match "\n.*]\n> " raw-tmux-capture start)
-                             (setq pos (match-end 0))
-                             (setq start (match-end 0)))
-                           pos)))
-           
-           ;; 3. Slice the string starting right after that exact last prompt line
-           (clean-initial (if prompt-pos
-                              (substring raw-tmux-capture prompt-pos)
-                            raw-tmux-capture))
-           
-           (original-length (length clean-initial))
-           (popup-buf (get-buffer-create "*Ghostel Command Editor*")))
-      
-      (with-current-buffer popup-buf
-        (erase-buffer)
-        (insert clean-initial)
-        (text-mode)
-        ;; Force the popup buffer to inherit the remote TRAMP directory context
-        (setq default-directory ghostel-dir)
-        (setq-local seth/ghostel-target-buf ghostel-buf)
-        (setq-local seth/ghostel-orig-len original-length)
-        (local-set-key (kbd "C-c C-c") #'seth/ghostel-popup-submit)
-        (local-set-key (kbd "C-c C-k") #'seth/ghostel-popup-cancel)
-        (message "Editing active multi-line command... Press C-c C-c to send, C-c C-k to cancel."))
-      (pop-to-buffer popup-buf))))
+    "Grab the active multi-line input block cleanly from tmux's pane memory buffer over TRAMP."
+    (interactive)
+    (if (not (derived-mode-p 'ghostel-mode))
+        (message "Not in a Ghostel buffer.")
+      (let* ((ghostel-buf (current-buffer))
+             (ghostel-dir default-directory)
+             
+             ;; 1. Use tmux capture-pane to pull the last 20 lines of the screen over TRAMP
+             (raw-tmux-capture (with-temp-buffer
+                                 (process-file "tmux" nil t nil "capture-pane" "-p" "-S" "-20")
+                                 (replace-regexp-in-string "[ \t\n]+\\'" "" (buffer-string))))
+             
+             ;; 2. Find the last true shell prompt line format (e.g. "... ] > ") 
+             ;; This avoids being tripped up by inline redirects like '> txt.out'
+             (prompt-pos (save-match-data 
+                           (let ((pos nil)
+                                 (start 0))
+                             ;; Scan forward to find the absolute LAST match of the prompt format
+                             (while (string-match "\n.*]\n> " raw-tmux-capture start)
+                               (setq pos (match-end 0))
+                               (setq start (match-end 0)))
+                             pos)))
+             
+             ;; 3. Slice the string starting right after that exact last prompt line
+             (clean-initial (if prompt-pos
+                                (substring raw-tmux-capture prompt-pos)
+                              raw-tmux-capture))
+             
+             (original-length (length clean-initial))
+             (popup-buf (get-buffer-create "*Ghostel Command Editor*")))
+        
+        (with-current-buffer popup-buf
+          (erase-buffer)
+          (insert clean-initial)
+          (text-mode)
+          ;; Force the popup buffer to inherit the remote TRAMP directory context
+          (setq default-directory ghostel-dir)
+          (setq-local seth/ghostel-target-buf ghostel-buf)
+          (setq-local seth/ghostel-orig-len original-length)
+          (local-set-key (kbd "C-c C-c") #'seth/ghostel-popup-submit)
+          (local-set-key (kbd "C-c C-k") #'seth/ghostel-popup-cancel)
+          (message "Editing active multi-line command... Press C-c C-c to send, C-c C-k to cancel."))
+        (pop-to-buffer popup-buf))))
 
 
   (defun seth/ghostel-popup-submit ()
@@ -4078,6 +4321,8 @@ Otherwise, create or switch to it."
 *** Nerd Icons
 #+begin_src emacs-lisp :lexical t
 (use-package nerd-icons)
+
+
 #+end_src
 
 *** tab-line
@@ -4337,6 +4582,7 @@ rename it to a project-specific name, and display it."
   :bind* (
           ;; Opens default agent configuration session
           ("H-a t" . my-eca-chat-toggle)
+          ("H-a ." . eca-transient-menu)
           ;; Quick keybinding to pull up model/agent switching transient menu
           ;; C-c .			eca-transient-menu
           ;; C-c C-f		eca-chat-select

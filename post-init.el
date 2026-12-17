@@ -28,7 +28,8 @@
 
 
 
-(global-display-line-numbers-mode t)
+(dolist (hook '(prog-mode-hook text-mode-hook conf-mode-hook))
+  (add-hook hook 'display-line-numbers-mode))
 (show-paren-mode 1)
 
 (setq-default indent-tabs-mode nil)
@@ -53,7 +54,7 @@
                       (sql-password "WnJSuqmND9i0ePYw")
                       (sql-database "elcano"))
 
-      (mysql-deploy (sql-product 'mysql)
+        (mysql-deploy (sql-product 'mysql)
                       (sql-port 0)
                       (sql-server "db.internal.focusvq.com")
                       (sql-user "fds")

@@ -1,0 +1,21 @@
+#+STARTUP: showall hidestars
+#+OPTIONS: toc:nil num:nil
+
+* Bookmarks
+/[ba]/ [[mu:bm:All messages][All]]       [[mu:bm:All messages|%8d][   16442]]
+/[bu]/ [[mu:bm:Unread messages][Unread]]    [[mu:bm:Unread messages|%8d][    1074]]
+/[bt]/ [[mu:bm:Today's messages][Today]]     [[mu:bm:Today's messages and flag:unread|%3d][ 15]]
+/[bw]/ [[mu:bm:Last 7 days][Last 7d]]   [[mu:bm:Last 7 days and flag:unread|%3d][241]]
+/[bT]/ [[mu:bm:Trash][Trash]]
+* Accounts
+** Focus
+/[jf]/ [[mu:maildir:/Focus/INBOX][Inbox]]     [[mu:maildir:/Focus/INBOX and flag:unread|%3d][  2]]
+/[jD]/ [[mu:maildir:/Focus/Drafts][Drafts]]    [[mu:maildir:/Focus/Drafts|%8d][       4]]
+
+** Gmail
+/[jg]/ [[mu:maildir:/Gmail/INBOX][Inbox]]     [[mu:maildir:/Gmail/INBOX and flag:unread|%3d][  0]]
+/[jd]/ [[mu:maildir:/Gmail/Drafts][Drafts]]    [[mu:maildir:/Gmail/Drafts|%8d][       1]]
+
+* People
+[[mu:from:britton.sanderford@yahoo.com AND NOT flag:trashed AND NOT maildir:/Focus/Trash][Britton S.]]   [[mu:from:britton.sanderford@yahoo.com AND NOT flag:trashed AND NOT maildir:/Focus/Trash|%8d][    1188]]
+[[mu:from:nicholas.hansel@focusae.com AND NOT flag:trashed AND NOT maildir:/Focus/Trash][Nicholas H.]]  [[mu:from:nicholas.hansel@focusae.com AND NOT flag:trashed AND NOT maildir:/Focus/Trash|%8d][    1715]]

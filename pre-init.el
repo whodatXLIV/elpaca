@@ -43,8 +43,8 @@ i.e. windows tiled side-by-side."
       (with-selected-window window (split-window-sensibly window)))))
 
 (setq
- split-height-threshold 10
- split-width-threshold 240
+ split-height-threshold 90
+ split-width-threshold 180
  split-window-preferred-function 'split-window-really-sensibly)
 
 
