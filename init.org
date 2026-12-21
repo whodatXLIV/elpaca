@@ -2599,11 +2599,12 @@ Assumes you have manually activated your correct environment inside the terminal
         mu4e-headers-auto-update t
         mu4e-view-show-images t
         mu4e-bookmarks
-        '((:name "All messages" :query "NOT flag:trashed AND NOT maildir:/.*[Tt]rash.*/" :key ?a)
-          (:name "Unread messages" :query "flag:unread AND NOT flag:trashed AND NOT maildir:/.*[Tt]rash.*/" :key ?u)
-          (:name "Today's messages" :query "date:today..now AND NOT flag:trashed AND NOT maildir:/.*[Tt]rash.*/" :key ?t)
-          (:name "Last 7 days" :query "date:7d..now AND NOT flag:trashed AND NOT maildir:/.*[Tt]rash.*/" :key ?w)
-          (:name "Trash" :query "maildir:/.*[Tt]rash.*/" :key ?T))
+        '((:name "All"    :query "NOT flag:trashed AND NOT maildir:/Focus/Trash AND NOT maildir:/Gmail/Trash" :key ?a)
+          (:name "Unread" :query "flag:unread AND NOT flag:trashed AND NOT maildir:/Focus/Trash AND NOT maildir:/Gmail/Trash" :key ?u)
+          (:name "Today"  :query "date:today..now AND NOT flag:trashed AND NOT maildir:/Focus/Trash AND NOT maildir:/Gmail/Trash" :key ?t)
+          (:name "Week"   :query "date:7d..now AND NOT flag:trashed AND NOT maildir:/Focus/Trash AND NOT maildir:/Gmail/Trash" :key ?w)
+          (:name "Images" :query "mime:image/* AND NOT flag:trashed AND NOT maildir:/Focus/Trash AND NOT maildir:/Gmail/Trash" :key ?p)
+          (:name "Trash"  :query "flag:trashed OR maildir:/Focus/Trash OR maildir:/Gmail/Trash" :key ?T))
         )
 
   ;; (add-hook 'mu4e-headers-mode-hook
@@ -2788,29 +2789,73 @@ This prevents S/MIME decryption prompts from appearing again."
   
   :hook (mu4e-headers-mode . nano-mu4e-mode)
   :config
-  (defun seth/mu4e-view-next (&optional backwards)
-    "Move to the next (or previous) actual message docid in nano-mu4e and view it."
-    (interactive)
-    (let ((headers-win (get-buffer-window (mu4e-get-headers-buffer))))
-      (when (window-live-p headers-win)
-        (with-selected-window headers-win
-          (let ((step (if backwards -1 1))
-                (found nil))
-            (while (and (not found)
-                        (zerop (forward-line step)))
-              (when (mu4e-headers-docid-at-point)
-                (setq found t)))
-            (when found
-              (mu4e-headers-view-message)))))))
 
-  (defun seth/mu4e-view-prev ()
-    "Move to the previous actual message docid in nano-mu4e and view it."
-    (interactive)
-    (seth/mu4e-view-next t))
+  (with-eval-after-load 'nano-mu4e
+  (defun seth/nano-mu4e-step-msg (backwards)
+    "Move point to the next (or previous) message with a `msg' text property."
+    (let ((cur-msg (get-text-property (point) 'msg))
+          (pos (point))
+          (found nil))
+      (while (and (not found)
+                  (setq pos (if backwards
+                                (previous-single-property-change pos 'msg)
+                              (next-single-property-change pos 'msg))))
+        (let ((next-msg (get-text-property pos 'msg)))
+          (when (and next-msg (not (eq next-msg cur-msg)))
+            (goto-char pos)
+            (beginning-of-line)
+            (setq found t))))
+      found))
 
-  (with-eval-after-load 'mu4e-view
-    (define-key mu4e-view-mode-map (kbd "n") #'seth/mu4e-view-next)
-    (define-key mu4e-view-mode-map (kbd "p") #'seth/mu4e-view-prev))
+  (defun seth/mu4e-run-in-headers (orig-fn &rest args)
+    "If called from `mu4e-view-mode', execute ORIG-FN inside the live headers window."
+    (if (derived-mode-p 'mu4e-view-mode)
+        (let ((headers-win (seq-find (lambda (w)
+                                       (with-current-buffer (window-buffer w)
+                                         (derived-mode-p 'mu4e-headers-mode)))
+                                     (window-list)))
+              new-pos)
+          (if (window-live-p headers-win)
+              (progn
+                (with-selected-window headers-win
+                  (apply orig-fn args)
+                  (setq new-pos (point))
+                  (when (mu4e-message-at-point 'noerror)
+                    (mu4e-headers-view-message)))
+                (when (and new-pos (window-live-p headers-win))
+                  (set-window-point headers-win new-pos)))
+            (user-error "No open mu4e headers window")))
+      (apply orig-fn args)))
+
+  (with-eval-after-load 'mu4e-headers
+    (define-advice mu4e-headers-next (:around (orig-fn &optional n) nano-mu4e-next)
+      (if (bound-and-true-p nano-mu4e-mode)
+          (dotimes (_ (or n 1))
+            (seth/nano-mu4e-step-msg nil))
+        (funcall orig-fn n)))
+
+    (define-advice mu4e-headers-prev (:around (orig-fn &optional n) nano-mu4e-prev)
+      (if (bound-and-true-p nano-mu4e-mode)
+          (dotimes (_ (or n 1))
+            (seth/nano-mu4e-step-msg t))
+        (funcall orig-fn n)))
+
+    (dolist (fn '(mu4e-headers-next
+                  mu4e-headers-prev
+                  mu4e-headers-mark-for-trash
+                  mu4e-headers-mark-for-delete
+                  mu4e-headers-mark-for-read
+                  mu4e-headers-mark-for-unread
+                  mu4e-headers-mark-for-flag
+                  mu4e-headers-mark-for-unflag
+                  mu4e-headers-mark-for-move
+                  mu4e-headers-mark-for-refile
+                  mu4e-headers-mark-for-something
+                  mu4e-headers-mark-for-unmark
+                  mu4e-headers-mark-for-tag))
+      (when (fboundp fn)
+        (advice-add fn :around #'seth/mu4e-run-in-headers)))))
+
 
 
   (defun seth/nano-mu4e-fix-invisibility (&rest _)
@@ -2830,6 +2875,8 @@ This prevents S/MIME decryption prompts from appearing again."
   :after mu4e
   :custom
   (mu4e-dashboard-file "~/.emacs.d/side-dashboard.org")
+  (mu4e-dashboard-propagate-keymap nil)
+
   :hook
   (mu4e-index-updated . mu4e-dashboard-update)
   :init
@@ -2838,7 +2885,7 @@ This prevents S/MIME decryption prompts from appearing again."
                  (display-buffer-in-side-window)
                  (side . left)
                  (slot . 0)
-                 (window-width . 50)
+                 (window-width . 40)
                  (preserve-size . (t . nil))
                  (window-parameters . ((no-delete-other-windows . t)
                                        (window-size-fixed . width)))))
@@ -2879,21 +2926,25 @@ This prevents S/MIME decryption prompts from appearing again."
       map))
 
   (defun seth/mu4e-dashboard-style ()
-  "Style side-dashboard.org cleanly and attach dynamic keybindings."
-  (when (bound-and-true-p mu4e-dashboard-mode)
-    (let ((map (copy-keymap (or (current-local-map) (make-sparse-keymap)))))
-      (set-keymap-parent map (seth/mu4e-build-dashboard-map))
-      (use-local-map map))
-    (face-remap-add-relative 'default :inherit 'fringe)
-    (face-remap-add-relative 'org-level-1 :inherit 'font-lock-keyword-face :weight 'bold :height 1.05)
-    (face-remap-add-relative 'org-level-2 :inherit 'font-lock-constant-face :weight 'bold)
-    (face-remap-add-relative 'org-link :inherit 'default :underline nil)
-    (face-remap-add-relative 'link :inherit 'default :underline nil)
-    (setq-local org-link-use-indirect-buffer-for-internals nil)
-    (display-line-numbers-mode -1)
-    (setq-local cursor-type nil)
-    (when-let* ((win (get-buffer-window (current-buffer))))
-      (set-window-dedicated-p win t))))
+    "Style side-dashboard.org cleanly and attach dynamic keybindings."
+    (when (and (bound-and-true-p mu4e-dashboard-mode)
+               (buffer-file-name)
+               (string-equal (file-truename (buffer-file-name))
+                             (file-truename mu4e-dashboard-file)))
+      (let ((map (copy-keymap (or (current-local-map) (make-sparse-keymap)))))
+        (set-keymap-parent map (seth/mu4e-build-dashboard-map))
+        (use-local-map map))
+      (face-remap-add-relative 'default :inherit 'fringe)
+      (face-remap-add-relative 'org-level-1 :inherit 'font-lock-keyword-face :weight 'bold :height 1.05)
+      (face-remap-add-relative 'org-level-2 :inherit 'font-lock-constant-face :weight 'bold)
+      (face-remap-add-relative 'org-link :inherit 'default :underline nil)
+      (face-remap-add-relative 'link :inherit 'default :underline nil)
+      (setq-local org-link-use-indirect-buffer-for-internals nil)
+      (display-line-numbers-mode -1)
+      (setq-local cursor-type nil)
+      (when-let* ((win (get-buffer-window (current-buffer))))
+        (set-window-dedicated-p win t))))
+
 
 
   (add-hook 'mu4e-dashboard-mode-hook #'seth/mu4e-dashboard-style)
